@@ -224,8 +224,8 @@ https://xz.aliyun.com/news/3699 可以看这些总结自己记忆几个常用的
 
 XSS 篇还有几个没展开的点这里带一下：
 
-- **防御三板斧**：输出编码（HTML 上下文用实体化，JS 上下文用 `\x`/`\u` 编码，URL 上下文用 encodeURIComponent，编码要跟上下文走而不是无脑转）、HttpOnly、CSP。三者是叠加关系，少一个就留一个口子。
-- **DOM XSS 的常见 sink**：`innerHTML`、`document.write`、`location.href/jump`、`eval`、`setTimeout` 接字符串，审计时全局搜这些点比找输入点快，输入点和 sink 连起来的路径就是利用链。
-- **打不到 cookie 的时候**：目标设了 HttpOnly，偷 cookie 这条路就废了，但 XSS 本身还能以用户身份发请求（配合 CSRF 打后台）、做键盘记录、钓凭证、改页面做钓鱼，别吊死在 cookie 上。
-- **BeEF**：把打到的 XSS 挂上去就能持久控制浏览器（hook 每次页面跳转都在），CTF 里演示 XSS 危害很好用，实战慎用动静大。
-- **CSP 的 nonce 和 strict-dynamic**：`script-src 'nonce-xxx' 'strict-dynamic'` 是现在主流的 CSP 写法，老的"域名白名单"式 CSP 在有 JSONP 或者可控上传的站上基本等于没有。
+- **防御**：输出编码（HTML 上下文用实体化，JS 上下文用 `\x`/`\u` 编码，URL 上下文用 encodeURIComponent，编码要跟上下文走而不是无脑转）、HttpOnly、CSP。
+- **DOM XSS 的常见点**：`innerHTML`、`document.write`、`location.href/jump`、`eval`、`setTimeout` 接字符串，审计时全局搜这些点比找输入点快，输入点和 sink 连起来的路径就是利用链。
+- **打不到 cookie 的时候**：目标设了 HttpOnly，拿 cookie 这条路就废了，但 XSS 本身还能以用户身份发请求（配合 CSRF 打后台）、做键盘记录、钓凭证、改页面做钓鱼，当然看着有点梦幻毕竟我也没钓过。
+- **BEEF**：把打到的 XSS 挂上去控制浏览器。
+- **CSP 的 nonce 和 strict-dynamic**：`script-src 'nonce-xxx' 'strict-dynamic'` 是现在主流的 CSP 写法，老的"域名白名单"式 CSP 在有 JSONP 或者可控上传的站上基本没有。
