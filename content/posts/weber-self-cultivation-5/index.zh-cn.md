@@ -104,6 +104,8 @@ UPDATE user SET password='$newpass' WHERE username='$uname'#修改功能
 
 注册的时候我们如果传入user=admin '#然后经过转义入库然后在改密码的时候进行拼接实际语句就变成了`UPDATE user SET password='$newpass' WHERE username='admin'#'`是不是就修改了admin的密码。或者我们传入的是`1' or 1=1#`那么就拼接为了`UPDATE user SET password='$newpass' WHERE username='1' or 1=1#'`是不是全真表达所有密码都跟着被改掉了。
 
+顺带补一句addslashes，这种转义在GBK编码的库下还能被宽字节吃掉：传一个`%df'`，转义出来的`%5c`会跟`%df`凑成一个合法的GBK汉字，引号就逃逸出来了，也就是常说的宽字节注入，sqlmap里unmagicquotes那个tamper就是这个原理。utf8的库没这个问题。
+
 ## 时间盲注
 
 之前提到的都是有回显有报错的场景，有的时候可能不会有回显和报错那么这个时候就需要用到sleep()函数来判断到底存不存在注入点，这个思路常用在各种blind的注入中去判断。其实之前我们也提到了报错注入和布尔盲注那么这里给大家补充一些常用的函数
@@ -134,6 +136,30 @@ ord(x)=97           #ord 与 ascii 等价，判断 x 的 ascii 是否为 97
 ```
 
 sleep被过滤时可以用benchmark。这里只是为了制造时间延迟看不懂没啥关系。
+
+## 权限与文件读写
+
+等下sqlmap那一节会看到`--is-dba`、`--privileges`、`--file-read`这些参数，这里先说清楚为什么要知道数据库用户是谁。注入点到手第一步除了拖数据就是看当前用户，`user()`和`current_user()`一把就能看到，前者是你连接时填的用户，后者是实际鉴权用的账号，有时候两个是不一样的。是root或者带FILE权限那玩法直接翻倍，普通业务账号就只能老老实实拖数据。
+
+```sql
+user()               #连接时填的用户名
+current_user()       #实际鉴权用的账号
+@@datadir            #数据目录的绝对路径
+@@secure_file_priv   #文件读写的限制情况
+```
+
+`@@secure_file_priv`这个值值得单独说：NULL是禁止读写文件，空着是不限制，给个路径就只能在那个目录里玩。MySQL 5.7往后默认给你锁到`/var/lib/mysql-files/`，所以文件读写这个点在新版本上基本凉一半。
+
+条件满足了的话两个用法：
+
+```sql
+select load_file('/etc/passwd');                                        #读文件
+select '<?php @eval($_POST[1]);?>' into outfile '/var/www/html/1.php';  #写shell
+```
+
+`load_file()`读文件，`into outfile`写shell，还有个`dumpfile`它写进去不会自动补换行，写二进制或者单行内容用它。这几个的前提都是FILE权限加`@@secure_file_priv`放行，缺一个就是想peach。
+
+还有个mysql专属的姿势：数据目录下面`mysql/user.MYD`存的就是所有用户的密码哈希，配合`@@datadir`把路径拼出来，`load_file()`读出来丢hashcat（mode 300）慢慢解。不过条件也挺苛刻，得有FILE权限、secure_file_priv放行、还要知道数据目录在哪，而且MySQL 8把权限表塞进`mysql.ibd`了，所以这个姿势只在5.x上有，实战比较鸡肋，比赛里偶尔能碰见。
 
 ## sqlmap的使用
 
